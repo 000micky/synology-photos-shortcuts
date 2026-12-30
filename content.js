@@ -51,6 +51,12 @@ function rotate() {
   if (rotateButton) rotateButton.click();
 }
 
+// Action: Add / Remove Favorite (Shift + F), single-photo view
+function toggleFavorite() {
+  const favoriteButton = document.querySelector('.synofoto-lightbox-toolbar-favorite-btn-icon');
+  if (favoriteButton) favoriteButton.click();
+}
+
 // Action: Add to Album (Shift + A)
 function addToAlbum() {
   const selectionButton = document.querySelector('.synofoto-selected-bar-button[data-tooltip-content="Add to Album"]');
@@ -169,6 +175,7 @@ function tagPeople() {
 const actions = {
   'T': addTags,
   'R': rotate,
+  'F': toggleFavorite,
   'A': addToAlbum,
   'D': download,
   'P': tagPeople,
