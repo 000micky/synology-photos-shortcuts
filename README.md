@@ -8,25 +8,34 @@ Since 2021, Synology Photos users requested keyboard shortcuts:
 
 Synology didn’t add them. This extension does.
 
-- `Cmd + A` (Mac) / `Ctrl + A` (Windows): Select all
-- `Shift + Delete` / `Shift + Backspace`: Delete photo (with confirmation)
-- `Shift + R`: Rotate clockwise
-- `Shift + F`: Add / remove favorite (single-photo view)
-- `Shift + D`: Download (original, not compressed)
-- `Shift + T`: Add tags
-- `Shift + P`: Tag people
-- `Shift + K`: Keep this, delete rest
-- `Shift + A`: Add to album
-- `Shift + Tab`: Switch folder / timeline view
-- `1` - `5`: Rate photo (1-5 stars)
+## Shortcuts
 
-**Inside the Add to Album dialog:**
-- `a`-`z`: Jump to the first album starting with that letter (or the next alphabetically if none match)
-- `↑` / `↓`: Navigate albums (wraps from last to first and vice versa) — each album is selected as you land on it
-- `Enter`: Confirm add to Album (click OK)
+| Keys | Action |
+| --- | --- |
+| `Cmd + A` (Mac) / `Ctrl + A` (Windows) | Select all, or deselect all |
+| `Shift + Delete` / `Shift + Backspace` | Delete (with confirmation) |
+| `Shift + A` | Add to album |
+| `Shift + T` | Add tags |
+| `Shift + P` | Tag people |
+| `Shift + R` | Rotate clockwise |
+| `Shift + D` | Download (original, not compressed) |
+| `Shift + F` | Add / remove favorite (single-photo view) |
+| `Shift + I` | Open / close the information panel (single-photo view) |
+| `Shift + K` | Keep this, delete rest |
+| `Shift + Tab` | Switch folder / timeline view |
+| `1` - `5` | Rate photo (1-5 stars) |
 
-**On the photo grid** (timeline and folder views), each rated photo shows its star count in the bottom left, and 1-star photos get a red outline. Unrated photos show nothing.
+## In dialogs
 
-**In the information panel**, a heart next to the stars shows whether the photo is a favorite. Click it to add or remove.
+- `Enter`: Press **OK**, **Merge**, or **Confirm**, or **Save** when tagging people. While choosing a name, the first `Enter` picks it and the next one saves. `Enter` also confirms a deletion.
+- `Escape`: Leave the people tagging screen, or a text box in the single-photo view. While a list of names is open, the first `Escape` closes the list.
+- **Add to Album:** `a`-`z` jumps to the first album starting with that letter (or the next one alphabetically), ignoring accents, and `↑` / `↓` move through the albums, wrapping at either end.
+
+## What you’ll see
+
+- **Photo grid** (timeline and folder views): each rated photo shows its star count in the bottom left, and 1-star photos get a red outline. Unrated photos show nothing. The ★ button on the toolbar hides or shows these.
+- **Information panel:** a heart next to the stars shows whether the photo is a favorite. Click it to add or remove.
+
+Shortcuts only act on Synology Photos pages, so typing on other websites is unaffected.
 
 If any shortcut stops working, just create an issue on GitHub and I’ll fix it as soon as I can.
