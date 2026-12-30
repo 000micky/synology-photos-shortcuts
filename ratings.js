@@ -86,6 +86,47 @@
     paint();
   }
 
+  // A button on the grid's toolbar that shows or hides the ratings. The choice
+  // is remembered in the browser.
+  const HIDE_KEY = 'spr-hide-ratings';
+  let ratingsHidden = localStorage.getItem(HIDE_KEY) === '1';
+
+  function showToggleState(button) {
+    document.documentElement.classList.toggle('spr-ratings-off', ratingsHidden);
+    if (!button) return;
+    // Filled star while ratings show, outline while they are hidden
+    button.innerHTML = `<div class="button-icon spr-star-icon">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="${ratingsHidden ? 'none' : 'currentColor'}"
+           stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>
+      </svg></div>`;
+    button.title = ratingsHidden ? 'Show star ratings' : 'Hide star ratings';
+    button.setAttribute('aria-label', button.title);
+  }
+
+  function paintToggle() {
+    const toolbar = currentApi() && document.querySelector('.synofoto-toolbar-right-panel');
+    let button = document.querySelector('.spr-stars-toggle');
+    if (!toolbar) {
+      button?.remove();
+      return;
+    }
+    if (button?.parentElement === toolbar) return;
+
+    button?.remove();
+    button = document.createElement('button');
+    button.type = 'button';
+    // The app's own classes give it the same circle as its neighbors
+    button.className = 'icon-button synofoto-toolbar-action-button spr-stars-toggle';
+    button.addEventListener('click', () => {
+      ratingsHidden = !ratingsHidden;
+      localStorage.setItem(HIDE_KEY, ratingsHidden ? '1' : '0');
+      showToggleState(button);
+    });
+    showToggleState(button);
+    toolbar.prepend(button);
+  }
+
   // Copies the toolbar's heart next to the stars in the information panel
   function paintFavorite() {
     const original = document.querySelector('.synofoto-lightbox-toolbar-favorite-btn-icon');
@@ -143,6 +184,7 @@
     paintFrame = requestAnimationFrame(() => {
       paintFrame = 0;
       paint();
+      paintToggle();
       paintFavorite();
     });
   }
@@ -170,6 +212,21 @@
       pointer-events: none;
       z-index: 2;
     }
+    .spr-ratings-off [data-rating-badge]::before,
+    .spr-ratings-off [data-rating-badge]::after {
+      display: none;
+    }
+    .spr-stars-toggle {
+      padding: 0;
+      color: #7a818c;
+      cursor: pointer;
+    }
+    .spr-star-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto;
+    }
     .synofoto-lightbox-info-rating {
       display: flex;
       align-items: center;
@@ -182,6 +239,7 @@
     }
   `;
   document.head.appendChild(style);
+  showToggleState();
 
   document.addEventListener('click', scheduleRefresh, true);
   document.addEventListener('keyup', scheduleRefresh, true);
