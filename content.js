@@ -230,11 +230,32 @@ async function navigateAlbumByArrow(direction) {
   if (after) selectAlbumItem(after);
 }
 
-// Action: Confirm OK dialog (Enter)
-function confirmOk() {
-  const okButton = findButton('button.synofoto-text-button', 'OK');
-  if (okButton) { okButton.click(); return true; }
-  return false;
+// Action: Confirm (Enter). Presses OK (including the delete confirmation),
+// Merge, or Confirm in a dialog, or Save when tagging people.
+function confirmDialog() {
+  const labelled = (selector, labels) => Array.from(document.querySelectorAll(selector))
+    .filter(button => labels.includes(button.querySelector('.button-text')?.textContent.trim()))
+    .pop(); // The last one is the dialog on top
+
+  const button = labelled('.synofoto-general-dialog-footer button', ['OK', 'Merge', 'Confirm'])
+    || labelled('button.synofoto-text-button', ['OK'])
+    || document.querySelector('.synofoto-lightbox-face-editor-save-btn');
+  if (button) button.click();
+  return !!button;
+}
+
+// Whether Enter should confirm from where the cursor is
+function canConfirmFrom(target) {
+  // A dialog button reached with Tab (such as Cancel) keeps its own Enter
+  if (target.closest?.('.synofoto-general-dialog-footer button')) return false;
+  // The name box when merging two people
+  if (target.matches?.('.synofoto-merge-people-name-input')) return true;
+  // The name box when tagging: only once the suggestion list is closed, since
+  // Enter picks a name while the list is open
+  if (target.matches?.('.synofoto__input[aria-expanded="false"]')) {
+    return !!document.querySelector('.synofoto-lightbox-face-editor-save-btn');
+  }
+  return !(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
 }
 
 // Action: Tag People (Shift + P)
@@ -265,6 +286,40 @@ function isSynologyPhotosPage() {
 // Add the keydown event listener
 document.addEventListener('keydown', (event) => {
   if (!isSynologyPhotosPage()) return;
+
+  // Escape leaves the people tagging screen, even from a name box. It is left to
+  // the app while a name list or another dialog is open on top.
+  if (event.key === 'Escape') {
+    const close = document.querySelector('.synofoto-lightbox-face-editor-close-btn');
+    if (close && !document.querySelector('.synofoto-general-dialog-footer')
+        && !event.target.matches?.('.synofoto__input[aria-expanded="true"]')) {
+      event.preventDefault();
+      event.stopPropagation();
+      close.click();
+      return;
+    }
+  }
+
+  // In the single-photo view, Escape takes the cursor out of a text box, so the
+  // left and right arrows move through photos again
+  if (event.key === 'Escape'
+      && event.target.matches?.('input, textarea')
+      && !event.target.matches('[aria-expanded="true"]')
+      && document.querySelector('.synofoto-lightbox-wrapper')
+      && !document.querySelector('.synofoto-general-dialog-footer')) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.target.blur();
+    return;
+  }
+
+  // Checked before the text field test, because some dialogs have a name box
+  if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
+      && !event.repeat && canConfirmFrom(event.target) && confirmDialog()) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
 
   if (
       event.target.tagName === 'INPUT'
@@ -301,12 +356,6 @@ document.addEventListener('keydown', (event) => {
   if (selectAllKey && event.key === 'a') {
     event.preventDefault(); // Prevent the default browser "select all" behavior
     selectAll(); // Run our custom "Select All" function
-  }
-
-  // Confirm OK dialog
-  if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const handled = confirmOk();
-    if (handled) event.preventDefault();
   }
 
   // Rating shortcuts
