@@ -1,0 +1,195 @@
+// Shows each photo's star rating on the Synology Photos grid, with a red
+// outline on 1-star photos. Also adds the favorite heart next to the stars in
+// the information panel.
+//
+// This runs in the page's own JavaScript context ("world": "MAIN" in
+// manifest.json) because the request to the NAS needs the sign-in token in
+// SYNO.SDS.Session, which an ordinary content script cannot read.
+(() => {
+  if (!window.SYNO) return; // Not a Synology page
+
+  const APIS = {
+    personal_space: 'SYNO.Foto.Browse.Item',
+    shared_space: 'SYNO.FotoTeam.Browse.Item',
+  };
+  const BATCH_SIZE = 100;
+  // "api:id" -> stars (0 to 5), or null while loading or after a failed load
+  const ratings = new Map();
+
+  // Only the timeline and folder views. Elsewhere (for example albums) a photo
+  // could come from either space, and the same ID number can exist in both.
+  function currentApi() {
+    const match = location.hash.match(/^#\/(personal_space|shared_space)\/(timeline|folder)\b/);
+    return match && APIS[match[1]];
+  }
+
+  function thumbnails() {
+    return Array.from(document.querySelectorAll('.synofoto-selectable-wrapper[data-testid^="basic-selectable_"]'))
+      // Date headers are selectable too, so keep only wrappers holding a photo
+      .filter(el => el.querySelector('.synofoto-item-grey-image, .synofoto-item-folder-image'))
+      .map(el => ({ el, id: Number(el.dataset.testid.split('_')[1]) }))
+      .filter(({ id }) => Number.isInteger(id));
+  }
+
+  function paint() {
+    const api = currentApi();
+    const items = api ? thumbnails() : [];
+
+    // The grid reuses elements while scrolling, so clear any leftover badges
+    const current = new Set(items.map(({ el }) => el));
+    document.querySelectorAll('[data-rating-badge]').forEach(el => {
+      if (!current.has(el)) delete el.dataset.ratingBadge;
+    });
+
+    const unknown = [];
+    items.forEach(({ el, id }) => {
+      const key = `${api}:${id}`;
+      if (!ratings.has(key)) unknown.push(id);
+      const stars = ratings.get(key);
+      if (stars > 0) el.dataset.ratingBadge = stars;
+      else delete el.dataset.ratingBadge;
+    });
+
+    if (unknown.length) load(api, unknown);
+  }
+
+  async function load(api, ids) {
+    ids.forEach(id => {
+      const key = `${api}:${id}`;
+      if (!ratings.has(key)) ratings.set(key, null);
+    });
+
+    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+      const token = window.SYNO?.SDS?.Session?.SynoToken;
+      try {
+        const response = await fetch(new URL('webapi/entry.cgi', location.origin + location.pathname), {
+          method: 'POST',
+          headers: token ? { 'X-SYNO-TOKEN': token } : {},
+          body: new URLSearchParams({
+            api,
+            method: 'get',
+            version: '7',
+            id: JSON.stringify(ids.slice(i, i + BATCH_SIZE)),
+            additional: JSON.stringify(['rating']),
+          }),
+        });
+        const result = await response.json();
+        if (!result.success) throw new Error(`NAS error code ${result.error?.code}`);
+        result.data.list.forEach(item => {
+          ratings.set(`${api}:${item.id}`, item.additional?.rating ?? 0);
+        });
+      } catch (error) {
+        console.warn('Synology Photos Shortcuts: could not load ratings.', error.message);
+      }
+    }
+
+    paint();
+  }
+
+  // Copies the toolbar's heart next to the stars in the information panel
+  function paintFavorite() {
+    const original = document.querySelector('.synofoto-lightbox-toolbar-favorite-btn-icon');
+    const starRow = document.querySelector('.synofoto-lightbox-info-rating');
+    let copy = document.querySelector('.spr-favorite');
+    const icon = original?.querySelector('.button-icon');
+    if (!icon || !starRow) {
+      copy?.remove();
+      return;
+    }
+
+    if (!copy || copy.parentElement !== starRow) {
+      copy?.remove();
+      copy = original.cloneNode(true);
+      // Drop the toolbar's classes so Shift+F still finds only the original
+      Array.from(copy.classList)
+        .filter(name => name.startsWith('synofoto-lightbox-toolbar'))
+        .forEach(name => copy.classList.remove(name));
+      copy.classList.add('spr-favorite');
+      ['data-testid', 'data-tooltip-id', 'data-tooltip-content'].forEach(name => copy.removeAttribute(name));
+      copy.title = 'Add or remove favorite (Shift+F)';
+      copy.addEventListener('click', () => {
+        document.querySelector('.synofoto-lightbox-toolbar-favorite-btn-icon')?.click();
+      });
+      starRow.appendChild(copy);
+    }
+
+    // Filled or outline. Only write on a change, or the observer would loop.
+    const copyIcon = copy.querySelector('.button-icon');
+    if (copyIcon.className !== icon.className) copyIcon.className = icon.className;
+  }
+
+  // Ask again after a click or key press, since either one can change a rating
+  function refresh() {
+    const api = currentApi();
+    if (!api) return;
+    const ids = thumbnails().map(({ id }) => id);
+    const visible = new Set(ids.map(id => `${api}:${id}`));
+    // Forget off-screen photos so they are asked for again when scrolled to
+    for (const key of ratings.keys()) {
+      if (!visible.has(key)) ratings.delete(key);
+    }
+    if (ids.length) load(api, ids);
+  }
+
+  let refreshTimer;
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refresh, 1000);
+  }
+
+  let paintFrame = 0;
+  function schedulePaint() {
+    if (paintFrame) return;
+    paintFrame = requestAnimationFrame(() => {
+      paintFrame = 0;
+      paint();
+      paintFavorite();
+    });
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    [data-rating-badge]::after {
+      content: attr(data-rating-badge) ' ★';
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font: 600 12px/1.4 sans-serif;
+      pointer-events: none;
+      z-index: 2;
+    }
+    [data-rating-badge="1"]::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 3px solid #ff2d2d;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .synofoto-lightbox-info-rating {
+      display: flex;
+      align-items: center;
+    }
+    .spr-favorite {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      margin: -11px 0 -11px 8px;
+    }
+  `;
+  document.head.appendChild(style);
+
+  document.addEventListener('click', scheduleRefresh, true);
+  document.addEventListener('keyup', scheduleRefresh, true);
+  new MutationObserver(schedulePaint).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-testid', 'class'], // class: the heart filling in
+  });
+  schedulePaint();
+})();
