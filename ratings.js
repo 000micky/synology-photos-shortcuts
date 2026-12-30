@@ -29,12 +29,33 @@
     return album && { name: `album${album[1]}`, api: APIS.personal_space, params: { album_id: album[1] } };
   }
 
+  // The tile's photo ID. The timeline and albums write it in the test ID, but
+  // the folder view writes 0 there, so read it from what the app (which uses the
+  // React library) was given to draw the tile.
+  function photoId(el) {
+    const written = Number(el.dataset.testid.split('_')[1]);
+    if (written) return written;
+
+    const find = prefix => el[Object.keys(el).find(name => name.startsWith(prefix))];
+    let node = find('__reactFiber');
+    // React keeps two copies of each record; take the one matching the screen
+    if (node?.alternate && node.memoizedProps !== find('__reactProps')) node = node.alternate;
+    for (let step = 0; node && step < 5; step++, node = node.return) {
+      const ids = node.memoizedProps?.idArray;
+      if (ids) return ids[0];
+    }
+    return null;
+  }
+
   function thumbnails() {
     return Array.from(document.querySelectorAll('.synofoto-selectable-wrapper[data-testid^="basic-selectable_"]'))
       // Date headers are selectable too, so keep only wrappers holding a photo
       .filter(el => el.querySelector('.synofoto-item-grey-image, .synofoto-item-folder-image'))
-      .map(el => ({ el, id: Number(el.dataset.testid.split('_')[1]) }))
-      .filter(({ id }) => Number.isInteger(id));
+      // A subfolder tile shows pictures too, but its number is a folder number,
+      // which can match an unrelated photo's
+      .filter(el => !el.querySelector('.synofoto-selectable-folder-overlay, [class*="synofoto-folder-cover"]'))
+      .map(el => ({ el, id: photoId(el) }))
+      .filter(({ id }) => Number.isInteger(id) && id > 0);
   }
 
   function paint() {
