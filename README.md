@@ -25,6 +25,22 @@ Synology didn’t add them. This extension does.
 | `Shift + Tab` | Switch folder / timeline view |
 | `1` - `5` | Rate photo (1-5 stars) |
 
+## Videos
+
+These work while a video is open in the single-photo view.
+
+| Shortcut | Action |
+| --- | --- |
+| `Space` / `K` | Play or pause |
+| `←` / `→` | Previous or next item |
+| `J` / `L` | Back or forward 10 seconds |
+| `,` / `.` | Back or forward one frame (assumes 30 frames per second) |
+| `<` / `>` | Back or forward 10 frames |
+| `0` or `Home` / `End` | Jump to the start or end |
+| `↑` / `↓` | Volume up or down, shown on the video |
+| `M` | Mute or unmute |
+| `F` | Full screen |
+
 ## In dialogs
 
 - `Enter`: Press **OK**, **Merge**, or **Confirm**, or **Save** when tagging people. While choosing a name, the first `Enter` picks it and the next one saves. `Enter` also confirms a deletion.
@@ -33,7 +49,7 @@ Synology didn’t add them. This extension does.
 
 ## What you’ll see
 
-- **Photo grid** (timeline and folder views): each rated photo shows its star count in the bottom left, and 1-star photos get a red outline. Unrated photos show nothing. The ★ button on the toolbar hides or shows these.
+- **Photo grid** (timeline, folder, and album views): each rated photo shows its star count in the bottom left, and 1-star photos get a red outline. Unrated photos get a see-through yellow tint as a reminder to rate them. The ★ button on the toolbar hides or shows all of these.
 - **Information panel:** a heart next to the stars shows whether the photo is a favorite. Click it to add or remove.
 
 Shortcuts only act on Synology Photos pages, so typing on other websites is unaffected.
