@@ -23,4 +23,6 @@ Synology didn’t add them. This extension does.
 - `↑` / `↓`: Navigate albums (wraps from last to first and vice versa) — each album is selected as you land on it
 - `Enter`: Confirm add to Album (click OK)
 
+**On the photo grid** (timeline and folder views), each rated photo shows its star count in the bottom left, and 1-star photos get a red outline. Unrated photos show nothing.
+
 If any shortcut stops working, just create an issue on GitHub and I’ll fix it as soon as I can.
