@@ -14,6 +14,9 @@ Synology didn’t add them. This extension does.
 - `Shift + D`: Download (original, not compressed)
 - `Shift + T`: Add tags
 - `Shift + P`: Tag people
+- `Shift + F`: Add / remove favorite (single-photo view), with a heart shown in the information panel
+- `Shift + I`: Open / close the information panel (single-photo view)
+- `Shift + K`: Keep this, delete rest
 - `Shift + A`: Add to album
 - `Shift + Tab`: Switch folder / timeline view
 - `1` - `5`: Rate photo (1-5 stars)

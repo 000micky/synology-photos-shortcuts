@@ -73,6 +73,17 @@ function rotate() {
   clickMenuItem('.synofoto-menu-text-button', 'Rotate');
 }
 
+// Action: Open / Close Information Panel (Shift + I), single-photo view
+function toggleInfo() {
+  document.querySelector('[data-testid="toolbar-info-button"]')?.click();
+}
+
+// Action: Add / Remove Favorite (Shift + F), single-photo view
+function toggleFavorite() {
+  const favoriteButton = document.querySelector('.synofoto-lightbox-toolbar-favorite-btn-icon');
+  if (favoriteButton) favoriteButton.click();
+}
+
 // Action: Add to Album (Shift + A)
 function addToAlbum() {
   const selectionButton = document.querySelector('.synofoto-selected-bar-button[data-tooltip-content="Add to Album"]');
@@ -92,6 +103,11 @@ function deleteDialog() {
     const lightboxButton = document.querySelector('.synofoto-lightbox-toolbar-right-button[data-tooltip-content="Delete"]');
     if (lightboxButton) lightboxButton.click();
   }
+}
+
+// Action: Keep this, delete rest (Shift + K)
+function keepThis() {
+  clickMenuItem('button.synofoto-menu-text-button', 'Keep this, delete rest');
 }
 
 // Action: Download (Shift + D)
@@ -246,9 +262,12 @@ function tagPeople() {
 const actions = {
   'T': addTags,
   'R': rotate,
+  'F': toggleFavorite,
+  'I': toggleInfo,
   'A': addToAlbum,
   'D': download,
   'P': tagPeople,
+  'K': keepThis,
   'Tab': changeView,
   'Delete': deleteDialog,
   'Backspace': deleteDialog,
